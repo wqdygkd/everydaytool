@@ -5,15 +5,10 @@ import { useToolOverlayTarget, useToolPaneActive } from './overlay-target'
 withDefaults(defineProps<{
   title?: string
   width?: string
-  /** 仅保持 API 兼容：reka-ui 关闭即卸载内容，行为与 true 一致 */
-  destroyOnClose?: boolean
   closeOnClickModal?: boolean
-  /** 仅保持 API 兼容：Portal 恒定传送到 body（弹层必须挂 html 才能吃到模式变量） */
-  appendToBody?: boolean
 }>(), {
   width: '560px',
   closeOnClickModal: true,
-  appendToBody: true,
 })
 
 const value = defineModel<boolean>({ required: true })
@@ -60,7 +55,7 @@ watch(paneActive, (active) => {
 </template>
 
 <style scoped lang="scss">
-.ui-dialog-overlay {
+:global(.ui-dialog-overlay) {
   position: fixed;
   inset: 0;
   z-index: 2000;
@@ -68,7 +63,7 @@ watch(paneActive, (active) => {
   backdrop-filter: var(--glass-veil);
 }
 
-.ui-dialog {
+:global(.ui-dialog) {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -89,13 +84,13 @@ watch(paneActive, (active) => {
   gap: var(--spacing-md);
 }
 
-.ui-dialog-title {
+:global(.ui-dialog-title) {
   color: var(--color-text-primary);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-medium);
 }
 
-.ui-dialog-close {
+:global(.ui-dialog-close) {
   display: grid;
   place-items: center;
   width: 28px;
@@ -106,11 +101,11 @@ watch(paneActive, (active) => {
   background: transparent;
   color: var(--color-text-tertiary);
   cursor: pointer;
+}
 
-  &:hover {
-    color: var(--color-text-primary);
-    background: var(--color-fill);
-  }
+:global(.ui-dialog-close:hover) {
+  color: var(--color-text-primary);
+  background: var(--color-fill);
 }
 
 .ui-dialog-body {

@@ -9,10 +9,6 @@
 @source "../../tools";
 @source "../../shared";
 
-/* 夜色玻璃(Phase 2)接入点:模式类由 App.vue 挂到 html 与 .app-shell */
-/* 夜色轴:html 挂 .is-night 时生成物的 dark: 前缀生效(同时保留标准 .dark 兼容) */
-@custom-variant dark (&:is(.dark *, .is-night *));
-
 /* ── Tailwind 语义变量 ──
    取值桥接现有设计令牌(DESIGN.md §3),供 Tailwind 工具类消费。 */
 :root {

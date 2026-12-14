@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { access, copyFile, cp, link, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { access, cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { logger } from './logger.ts'
@@ -27,44 +27,6 @@ export async function copyPath(
 ): Promise<void> {
   await ensureDir(path.dirname(dest))
   await cp(src, dest, { recursive: true, force: true, filter: options.filter })
-}
-
-export async function movePath(src: string, dest: string): Promise<void> {
-  await ensureDir(path.dirname(dest))
-  await rename(src, dest)
-}
-
-async function linkOrCopyFile(src: string, dest: string): Promise<void> {
-  await ensureDir(path.dirname(dest))
-  await removeIfExists(dest)
-  try {
-    await link(src, dest)
-  } catch {
-    await copyFile(src, dest)
-  }
-}
-
-export async function linkOrCopyTree(srcDir: string, destDir: string): Promise<void> {
-  if (!await pathExists(srcDir)) return
-  await ensureDir(destDir)
-  const entries = await readdir(srcDir, { withFileTypes: true })
-  for (const entry of entries) {
-    const src = path.join(srcDir, entry.name)
-    const dest = path.join(destDir, entry.name)
-    if (entry.isDirectory()) {
-      await linkOrCopyTree(src, dest)
-    } else {
-      await linkOrCopyFile(src, dest)
-    }
-  }
-}
-
-export async function copyIfExists(src: string, dest: string): Promise<boolean> {
-  if (await pathExists(src)) {
-    await copyPath(src, dest)
-    return true
-  }
-  return false
 }
 
 export async function removeIfExists(targetPath: string): Promise<void> {

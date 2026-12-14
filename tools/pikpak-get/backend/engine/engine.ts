@@ -11,7 +11,7 @@ import path from 'node:path'
 import { AccountStore } from './accounts.ts'
 import { PikpakError } from './errors.ts'
 import { LinkStore } from './links.ts'
-import { Pipeline } from './pipeline.ts'
+import { isInsideDir, Pipeline, safeName } from './pipeline.ts'
 import {
   formatFileDone,
   formatFileProgress,
@@ -548,11 +548,16 @@ export class PikpakEngine {
     this.progress(formatTaskStart(taskId, task.planned_files, task.planned_bytes, this.queueSummary(taskId)))
 
     const dest = task.dest || this.destDir
-    const seriesRoot = `${dest}/${link.folder}`
+    const folder = safeName(link.folder || '未分组')
+    const seriesRoot = path.join(dest, folder)
+    if (!isInsideDir(dest, seriesRoot)) {
+      this.finalize(taskId, 'error', '下载目录越出目标位置')
+      return
+    }
     const args: PipelineArgs = {
       dest,
       seriesRoot,
-      stateDir: `${seriesRoot}/.pikpakget`,
+      stateDir: path.join(seriesRoot, '.pikpakget'),
       connections: 1,
       gap: 20,
       repeat: 3,
@@ -566,7 +571,7 @@ export class PikpakEngine {
       url: link.url,
       share_id: link.share_id,
       pass_code: link.pass_code,
-      folder: link.folder,
+      folder,
       root_id: link.root_id,
       order: 1,
       key: link.url,
@@ -578,7 +583,7 @@ export class PikpakEngine {
     }
     const selected = task.file_ids ? new Set(task.file_ids) : null
 
-    const logDir = `${seriesRoot}/.pikpakget`
+    const logDir = path.join(seriesRoot, '.pikpakget')
     const logFile = path.join(logDir, `grab-${new Date().toISOString().slice(0, 10)}.log`)
     await mkdir(logDir, { recursive: true })
     const log = (message: string, level?: string): void => {

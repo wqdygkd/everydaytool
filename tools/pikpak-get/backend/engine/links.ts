@@ -29,7 +29,16 @@ export interface PikpakLink {
 }
 
 export class LinkStore {
+  private writeQueue: Promise<void> = Promise.resolve()
+
   constructor(private readonly configDir: string) {}
+
+  /** 读改写必须串行，否则两次添加会互相覆盖。 */
+  private enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.writeQueue.then(task, task)
+    this.writeQueue = run.then(() => undefined, () => undefined)
+    return run
+  }
 
   private linksPath(): string {
     return path.join(this.configDir, 'links.json')
@@ -62,6 +71,10 @@ export class LinkStore {
   }
 
   async add(url: string, folder?: string, passCode?: string): Promise<PikpakLink> {
+    return this.enqueue(() => this.insert(url, folder, passCode))
+  }
+
+  private async insert(url: string, folder?: string, passCode?: string): Promise<PikpakLink> {
     const trimmed = (url || '').trim()
     if (!trimmed) throw new Error('分享链接不能为空')
     const { shareId, passCode: urlPassCode } = parseShareUrl(trimmed)
@@ -86,6 +99,10 @@ export class LinkStore {
   }
 
   async update(linkId: string, patch: { title?: string, folder?: string, passCode?: string, url?: string }): Promise<PikpakLink | null> {
+    return this.enqueue(() => this.patch(linkId, patch))
+  }
+
+  private async patch(linkId: string, patch: { title?: string, folder?: string, passCode?: string, url?: string }): Promise<PikpakLink | null> {
     const items = await this.load()
     const item = items.find(entry => entry.id === linkId)
     if (!item) return null
@@ -121,6 +138,10 @@ export class LinkStore {
   }
 
   async setParseCache(linkId: string, cache: ParseCache): Promise<string> {
+    return this.enqueue(() => this.writeParseCache(linkId, cache))
+  }
+
+  private async writeParseCache(linkId: string, cache: ParseCache): Promise<string> {
     const items = await this.load()
     const item = items.find(entry => entry.id === linkId)
     if (!item) throw new Error(`分享链接不存在：${linkId}`)
@@ -133,6 +154,10 @@ export class LinkStore {
   }
 
   async remove(linkId: string): Promise<boolean> {
+    return this.enqueue(() => this.delete(linkId))
+  }
+
+  private async delete(linkId: string): Promise<boolean> {
     const items = await this.load()
     const kept = items.filter(entry => entry.id !== linkId)
     if (kept.length === items.length) return false

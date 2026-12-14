@@ -5,7 +5,7 @@
 //
 //   edt-secret:<base64(safeStorage.encryptString(plain))>
 //
-// 读取时 `openSecret()` 自动识别信封；不是信封的值原样返回 —— 也就是**旧明文文件可以照旧读**，
+// 读取时 `openSecretDetailed()` 自动识别信封；不是信封的值原样返回 —— 也就是**旧明文文件可以照旧读**，
 // 由各 store 在第一次写入时顺带升级成密文（避免一次性迁移脚本）。
 //
 // safeStorage 不可用（Linux 无 keyring、调用过早等）时 `sealSecret()` 退化为明文并 warn：
@@ -76,7 +76,3 @@ export function openSecretDetailed(value: string, label = 'secret'): OpenedSecre
   }
 }
 
-/** 只要明文的简写；**会丢掉「解不开」这个信息**，落盘路径请用 `openSecretDetailed` */
-export function openSecret(value: string, label = 'secret'): string {
-  return openSecretDetailed(value, label).value
-}

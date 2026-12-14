@@ -19,7 +19,7 @@ const tool = defineTool({
   icon: 'intercept',
   category: { key: 'browser', name: '浏览器工具' },
   keywords: ['proxy', 'mitm', 'interceptor', '代理', '抓包', '改包', 'mock', '拦截', '拦截器', '脚本注入'],
-  supportedTargets: ['web', 'win', 'mac'],
+  supportedTargets: ['win', 'mac'],
   createdAt: '2026-10-17',
   route: {
     path: TOOL_ID,

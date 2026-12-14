@@ -11,6 +11,17 @@ test('请求体脚本在 worker 中返回改写结果', async () => {
   assert.equal(result, '{"a":1,"b":2}')
 })
 
+test('请求体脚本不能通过构造函数拿到 process', async () => {
+  const result = await runRequestBodyScript(
+    `function modifyRequestBody(args) {
+      const fn = args.constructor.constructor
+      return fn('return typeof process')()
+    }`,
+    { method: 'POST', url: 'https://example.com', body: '{}' },
+  )
+  assert.ok(result === null || result === 'undefined')
+})
+
 test('请求体脚本 await 后死循环会被超时终止', async () => {
   const started = Date.now()
   const result = await runRequestBodyScript(

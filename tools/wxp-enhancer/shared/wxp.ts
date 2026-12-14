@@ -36,6 +36,10 @@ const WXP_EXTRA_ARG_DENYLIST = [
   '--remote-debugging-port',
   '--remote-allow-origins',
   '--proxy-server',
+  '--renderer-cmd-prefix',
+  '--utility-cmd-prefix',
+  '--gpu-launcher',
+  '--browser-subprocess-path',
 ] as const
 
 /** Chromium 启动参数分词；引号内的空格不拆开。 */
@@ -53,7 +57,8 @@ export function parseWxpExtraArgs(input: string): string[] {
 /** 只允许常规 Chromium 开关；危险开关由主进程统一补齐。 */
 export function assertWxpExtraArgs(input: string): void {
   for (const arg of parseWxpExtraArgs(input)) {
-    const name = arg.split('=', 1)[0]?.toLowerCase() ?? ''
+    const eq = arg.indexOf('=')
+    const name = (eq === -1 ? arg : arg.slice(0, eq)).toLowerCase()
     if (WXP_EXTRA_ARG_DENYLIST.includes(name as typeof WXP_EXTRA_ARG_DENYLIST[number])) {
       throw new Error(`启动参数不允许使用 ${name}`)
     }

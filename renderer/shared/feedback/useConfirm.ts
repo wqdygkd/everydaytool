@@ -22,7 +22,7 @@ interface ConfirmState {
   options: ConfirmOptions
   inputValue: string
   resolve: (value: { value?: string }) => void
-  reject: (reason: 'cancel') => void
+  reject: (reason: 'cancel' | 'close') => void
 }
 
 const state = reactive<ConfirmState>({
@@ -55,6 +55,12 @@ export function settleConfirm() {
 export function settleCancel() {
   state.visible = false
   state.reject('cancel')
+}
+
+/** 点关闭或遮罩。只有 distinguishCancelAndClose 时才和取消按钮区分开。 */
+export function settleClose() {
+  state.visible = false
+  state.reject(state.options.distinguishCancelAndClose ? 'close' : 'cancel')
 }
 
 /** 确认框；保持既有位置参数形式。 */

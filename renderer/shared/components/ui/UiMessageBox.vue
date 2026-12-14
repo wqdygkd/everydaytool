@@ -27,15 +27,19 @@ withDefaults(defineProps<{
 const emit = defineEmits<{
   confirm: [inputValue: string]
   cancel: []
+  close: []
 }>()
 
 const modelValue = defineModel<boolean>({ default: false })
 const inputValue = defineModel<string>('inputValue', { default: '' })
 
 const inputModel = ref(inputValue.value)
+/** 按钮已经决定了关闭原因，避免随后的 update:model-value 再发一次 close。 */
+let dismissKind: 'confirm' | 'cancel' | 'close' | null = null
 
 watch(modelValue, (open) => {
   if (open) {
+    dismissKind = null
     inputModel.value = inputValue.value
   }
 })
@@ -45,13 +49,25 @@ watch(inputValue, (v) => {
 })
 
 function onConfirm() {
+  dismissKind = 'confirm'
   inputValue.value = inputModel.value
   emit('confirm', inputModel.value)
   modelValue.value = false
 }
 
 function onCancel() {
+  dismissKind = 'cancel'
   emit('cancel')
+  modelValue.value = false
+}
+
+function onDismiss() {
+  if (dismissKind) {
+    dismissKind = null
+    return
+  }
+  dismissKind = 'close'
+  emit('close')
   modelValue.value = false
 }
 </script>
@@ -62,9 +78,9 @@ function onCancel() {
     :title="title"
     width="480px"
     :close-on-click-modal="false"
-    @update:model-value="(value: boolean) => !value && onCancel()"
+    @update:model-value="(value: boolean) => { if (!value) onDismiss() }"
   >
-    <p class="ui-message-box-message">
+    <p class="ui-message-box-message" :class="type && type !== 'info' ? `is-${type}` : undefined">
       {{ message }}
     </p>
     <UiInput
@@ -94,6 +110,21 @@ function onCancel() {
   color: var(--color-text-primary);
   font-size: var(--font-size-base);
   line-height: 1.5;
+
+  &.is-warning {
+    box-shadow: inset 3px 0 0 var(--color-warning);
+    padding-left: 10px;
+  }
+
+  &.is-error {
+    box-shadow: inset 3px 0 0 var(--color-error);
+    padding-left: 10px;
+  }
+
+  &.is-success {
+    box-shadow: inset 3px 0 0 var(--color-success);
+    padding-left: 10px;
+  }
 }
 
 .ui-message-box-input {

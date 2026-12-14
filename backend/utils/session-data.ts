@@ -10,7 +10,6 @@ import { mkdirSync } from 'node:fs'
 // - 必须在 ready 之前调用；运行期切换数据目录只在下次启动生效；
 // - 应用自身的 localStorage（首页排序 / 页签）也在 session 目录里，随它一起切换。
 import path from 'node:path'
-import process from 'node:process'
 import { app } from 'electron'
 import { getLayerRoot, resolveLayerPath } from './data-layers.ts'
 import { logger } from './logger.ts'
@@ -39,22 +38,4 @@ export function configureSessionDataDirectory(): string {
     logger.warn('Failed to configure Electron crash/log directories', { error: (error as Error).message })
   }
   return app.getPath('sessionData')
-}
-
-export function getSessionDataDirectory(): string {
-  return app.getPath('sessionData')
-}
-
-export function getPartitionStoragePath(partition: string): string {
-  return path.join(getSessionDataDirectory(), 'Partitions', partition)
-}
-
-/** sessionData 是否已指向当前数据目录；false 表示需要重启才能切换 */
-export function isSessionDataInDataDirectory(): boolean {
-  const current = path.resolve(getSessionDataDirectory())
-  const expected = path.resolve(getLayerRoot('session'))
-  if (process.platform === 'win32') {
-    return current.toLowerCase() === expected.toLowerCase()
-  }
-  return current === expected
 }

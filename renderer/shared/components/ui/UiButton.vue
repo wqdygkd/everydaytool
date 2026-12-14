@@ -16,7 +16,6 @@ const props = withDefaults(defineProps<{
   /** loading 时按钮禁用并显示转圈 */
   loading?: boolean
   disabled?: boolean
-  nativeType?: 'button' | 'submit' | 'reset'
 }>(), {
   size: 'default',
   type: 'info',
@@ -25,7 +24,6 @@ const props = withDefaults(defineProps<{
   plain: false,
   loading: false,
   disabled: false,
-  nativeType: 'button',
 })
 
 const emit = defineEmits<{

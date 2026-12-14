@@ -9,7 +9,7 @@ const tool = defineTool({
   icon: 'offline-pack',
   category: { key: 'dev', name: '开发工具' },
   keywords: ['offline-pack', 'offlinepack', '离线', '下载', 'vscode', 'github', 'releases', 'branch', 'raw', 'chrome', 'edge', 'docker', 'msstore', '离线包'],
-  supportedTargets: ['web', 'win', 'mac'],
+  supportedTargets: ['win', 'mac'],
   createdAt: '2026-10-18',
   route: {
     path: 'offline-pack',

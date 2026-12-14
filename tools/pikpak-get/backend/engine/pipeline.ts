@@ -121,8 +121,20 @@ function clipBytes(text: string, limit: number): string {
   return encoded.subarray(0, limit).toString('utf8')
 }
 
+/** 解析后的 target 必须等于 base，或落在 base 的目录分隔符之后。 */
+export function isInsideDir(base: string, target: string): boolean {
+  const root = path.resolve(base)
+  const resolved = path.resolve(target)
+  const prefix = root.endsWith(path.sep) ? root : root + path.sep
+  if (path.sep === '\\') {
+    const fold = (value: string) => value.toLowerCase()
+    return fold(resolved) === fold(root) || fold(resolved).startsWith(fold(prefix))
+  }
+  return resolved === root || resolved.startsWith(prefix)
+}
+
 export function safeName(name: string, limit = 200): string {
-  let text = String(name).replace(/[/\0]/g, '_').trim()
+  let text = String(name).replace(/[/\\\0]/g, '_').trim()
   text = text.replace(/\s+/g, ' ').trim()
   if (text === '.' || text === '..') text = `_${text}`
   if (text === '.pikpakget') text = `_${text}`
@@ -510,15 +522,15 @@ export class Pipeline {
         bump += 1
       }
     }
+    const target = path.join(destDir, name)
+    if (!isInsideDir(this.args.dest, target)) throw new PikpakError(`目标文件越出下载库：${target}`)
     this.usedNames.set(this.nameKey(destDir, name), identity)
-    return path.join(destDir, name)
+    return target
   }
 
   async ensureLocalDir(target: string): Promise<void> {
-    const base = path.resolve(this.args.dest)
-    const resolved = path.resolve(target)
-    if (!resolved.startsWith(base)) throw new PikpakError(`目标目录越出下载库：${target}`)
-    await mkdir(resolved, { recursive: true })
+    if (!isInsideDir(this.args.dest, target)) throw new PikpakError(`目标目录越出下载库：${target}`)
+    await mkdir(path.resolve(target), { recursive: true })
   }
 
   async fetchTo(fileId: string, node: PikpakNode, destDir: string, record: FileRecord | null): Promise<[string, string]> {
@@ -744,7 +756,10 @@ export class Pipeline {
     link.truncated = Boolean(report.truncated)
     await this.state.save()
 
-    const destDir = path.join(this.args.dest, String(job.folder ?? ''))
+    const rawFolder = String(job.folder ?? '').trim()
+    const folderName = rawFolder ? safeName(rawFolder) : ''
+    const destDir = folderName ? path.join(this.args.dest, folderName) : path.resolve(this.args.dest)
+    if (!isInsideDir(this.args.dest, destDir)) throw new PikpakError(`目标目录越出下载库：${destDir}`)
     const folderNodes = report.folder_nodes as PikpakNode[]
     const folderPaths = new Map<string, string>([['', destDir]])
     for (const folder of folderNodes) {

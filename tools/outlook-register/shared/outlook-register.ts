@@ -6,6 +6,38 @@ export const OUTLOOK_REGISTER_TOOL_ID = 'outlook-register'
 
 export const OUTLOOK_MAILBOX_URL = 'https://outlook.live.com/mail/0/'
 
+/** 邮箱页顶层导航允许停留的主机。登录会经过这些域名，其余网站停在邮箱页里。 */
+const OUTLOOK_NAV_HOSTS = [
+  'outlook.live.com',
+  'outlook.office.com',
+  'outlook.office365.com',
+  'outlook.cloud.microsoft',
+  'substrate.office.com',
+  'login.live.com',
+  'signup.live.com',
+  'account.live.com',
+  'account.microsoft.com',
+  'login.microsoft.com',
+  'login.microsoftonline.com',
+  'login.windows.net',
+  'microsoftonline.com',
+  'msauth.net',
+  'msftauth.net',
+] as const
+
+export function isAllowedOutlookNavigation(raw: string): boolean {
+  if (raw === 'about:blank') return true
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    return false
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return false
+  const host = url.hostname.toLowerCase()
+  return OUTLOOK_NAV_HOSTS.some(allowed => host === allowed || host.endsWith(`.${allowed}`))
+}
+
 export const OUTLOOK_DOMAINS = ['@outlook.com', '@hotmail.com'] as const
 export type OutlookDomain = (typeof OUTLOOK_DOMAINS)[number]
 

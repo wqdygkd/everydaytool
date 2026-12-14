@@ -33,6 +33,16 @@ function quote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`
 }
 
+function commandText(error: unknown): string {
+  const extra = error as { stderr?: unknown, stdout?: unknown, message?: string }
+  return `${extra.stderr ?? ''}\n${extra.stdout ?? ''}\n${extra.message ?? ''}`
+}
+
+/** launchctl 明确说服务不在时才算「本就不在运行」。 */
+function serviceAlreadyGone(error: unknown): boolean {
+  return /no such process|could not find|not found|not loaded|no such service/i.test(commandText(error))
+}
+
 /** 废纸篓里重名时不覆盖，追加 (2)、(3)… */
 function uniqueTrashName(trashDir: string, base: string): string {
   let candidate = base
@@ -111,10 +121,13 @@ export async function cleanResidue(
         continue
       }
       emit({ id: item.id, status: 'running', message: '正在卸载服务…' })
-      const { ok } = await execFileAsync('launchctl', ['bootout', `gui/${uid}/${item.label}`])
-        .then(() => ({ ok: true }))
-        .catch(() => ({ ok: false }))
-      record(item.id, ok ? 'done' : 'done', ok ? '已卸载' : '本就不在运行')
+      try {
+        await execFileAsync('launchctl', ['bootout', `gui/${uid}/${item.label}`])
+        record(item.id, 'done', '已卸载')
+      } catch (error) {
+        if (serviceAlreadyGone(error)) record(item.id, 'done', '本就不在运行')
+        else record(item.id, 'failed', '卸载服务失败')
+      }
       continue
     }
 
@@ -145,8 +158,10 @@ export async function cleanResidue(
       try {
         process.kill(pid, 'SIGTERM')
         record(item.id, 'done', '已结束')
-      } catch {
-        record(item.id, 'done', '进程已不存在')
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code
+        if (code === 'ESRCH') record(item.id, 'done', '进程已不存在')
+        else record(item.id, 'failed', code === 'EPERM' ? '没有权限结束进程' : '结束进程失败')
       }
       continue
     }

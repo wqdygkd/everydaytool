@@ -31,13 +31,17 @@ watch(paneActive, (active) => {
     </PopoverTrigger>
     <PopoverPortal :to="portalTarget">
       <PopoverContent
-        class="ui-popover-content"
-        :class="contentClass"
         :side-offset="4"
         align="end"
-        :style="{ width: typeof width === 'number' ? `${width}px` : width }"
+        :style="{ zIndex: 2000 }"
       >
-        <slot />
+        <div
+          class="ui-popover-content"
+          :class="contentClass"
+          :style="{ width: typeof width === 'number' ? `${width}px` : width }"
+        >
+          <slot />
+        </div>
       </PopoverContent>
     </PopoverPortal>
   </PopoverRoot>
@@ -45,7 +49,6 @@ watch(paneActive, (active) => {
 
 <style scoped lang="scss">
 .ui-popover-content {
-  z-index: 2000;
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-md);
   background: var(--color-pop);

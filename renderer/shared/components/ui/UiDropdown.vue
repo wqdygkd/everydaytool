@@ -49,7 +49,7 @@ watch(paneActive, (active) => {
 </template>
 
 <style scoped lang="scss">
-.ui-dropdown-content {
+:global(.ui-dropdown-content) {
   z-index: 2000;
   min-width: 140px;
   padding: var(--spacing-xs);
@@ -59,7 +59,7 @@ watch(paneActive, (active) => {
   box-shadow: var(--shadow-md);
 }
 
-.ui-dropdown-item {
+:global(.ui-dropdown-item) {
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
@@ -69,18 +69,18 @@ watch(paneActive, (active) => {
   font-size: var(--font-size-sm);
   cursor: pointer;
   outline: none;
-
-  &:hover,
-  &[data-highlighted] {
-    background: var(--color-fill);
-  }
-
-  &.is-danger {
-    color: var(--color-error);
-  }
 }
 
-.ui-dropdown-icon {
+:global(.ui-dropdown-item:hover),
+:global(.ui-dropdown-item[data-highlighted]) {
+  background: var(--color-fill);
+}
+
+:global(.ui-dropdown-item.is-danger) {
+  color: var(--color-error);
+}
+
+:global(.ui-dropdown-icon) {
   color: var(--color-text-secondary);
 }
 </style>

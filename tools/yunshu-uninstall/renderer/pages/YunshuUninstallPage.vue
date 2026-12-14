@@ -219,7 +219,9 @@ async function runClean(ids: string[]): Promise<void> {
   try {
     const result = await cleanResidue(ids)
     // 用重扫结果核对：报「已完成」但路径仍存在的，降级成失败，不粉饰
-    const survivors = new Set(result.rescan.items.map(item => item.path))
+    const survivors = new Set(
+      result.rescan.items.filter(item => item.exists && item.path).map(item => item.path),
+    )
     for (const key of Object.keys(statuses)) delete statuses[key]
     for (const key of Object.keys(messages)) delete messages[key]
     for (const entry of result.results) {

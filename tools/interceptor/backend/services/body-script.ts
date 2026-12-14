@@ -1,4 +1,5 @@
-// 动态请求体脚本：在独立 worker 中执行用户脚本，超时直接终止线程。
+// 动态请求体脚本：在独立 worker 的 vm 里执行用户脚本，超时直接终止线程。
+// 上下文关掉动态代码生成，且不放入宿主对象，避免构造函数逃到 worker 的 process。
 // 契约对齐 Requestly：`async function modifyRequestBody(args) { ... }`，
 // args = { method, url, body, bodyAsJson }；未返回 / 抛错 / 超时都保留原请求体。
 import { Worker } from 'node:worker_threads'
@@ -18,33 +19,40 @@ const WORKER_SOURCE = String.raw`
 const { parentPort, workerData } = require('node:worker_threads')
 const vm = require('node:vm')
 
-const logs = []
-function write(level, values) {
-  if (logs.length >= 100) return
-  logs.push({ level, message: values.map(value => String(value)).join(' ').slice(0, 2000) })
-}
-
 function reply(payload) {
   parentPort.postMessage(payload)
 }
 
+function readLogs(context) {
+  const logs = context.__edtLogs
+  return Array.isArray(logs) ? logs : []
+}
+
 try {
-  const sandbox = {
-    args: workerData.args,
-    console: {
-      log: (...values) => write('info', values),
-      warn: (...values) => write('warn', values),
-      error: (...values) => write('error', values),
-    },
-    URL,
-    URLSearchParams,
-    TextEncoder,
-    TextDecoder,
-  }
-  const context = vm.createContext(sandbox)
-  const script = new vm.Script(workerData.code + "\n;(typeof modifyRequestBody === 'function' ? modifyRequestBody(args) : undefined)")
+  const argsLiteral = JSON.stringify(JSON.stringify(workerData.args))
+  const context = vm.createContext({}, {
+    codeGeneration: { strings: false, wasm: false },
+  })
+  const script = new vm.Script([
+    "'use strict'",
+    'const args = JSON.parse(' + argsLiteral + ')',
+    'const logs = []',
+    'globalThis.__edtLogs = logs',
+    'function write(level, values) {',
+    '  if (logs.length >= 100) return',
+    '  logs.push({ level: level, message: values.map(function (value) { return String(value) }).join(" ").slice(0, 2000) })',
+    '}',
+    'const console = {',
+    '  log: function () { write("info", Array.prototype.slice.call(arguments)) },',
+    '  warn: function () { write("warn", Array.prototype.slice.call(arguments)) },',
+    '  error: function () { write("error", Array.prototype.slice.call(arguments)) },',
+    '}',
+    workerData.code,
+    ';(typeof modifyRequestBody === "function" ? modifyRequestBody(args) : undefined)',
+  ].join('\n'))
   const raw = script.runInContext(context, { timeout: workerData.timeoutMs })
   Promise.resolve(raw).then((result) => {
+    const logs = readLogs(context)
     let value = null
     if (result !== undefined && result !== null) {
       if (typeof result === 'string') value = result
@@ -62,10 +70,10 @@ try {
     }
     reply({ ok: true, value, logs })
   }, (error) => {
-    reply({ ok: false, error: error instanceof Error ? error.message : String(error), logs })
+    reply({ ok: false, error: error instanceof Error ? error.message : String(error), logs: readLogs(context) })
   })
 } catch (error) {
-  reply({ ok: false, error: error instanceof Error ? error.message : String(error), logs })
+  reply({ ok: false, error: error instanceof Error ? error.message : String(error), logs: [] })
 }
 `
 

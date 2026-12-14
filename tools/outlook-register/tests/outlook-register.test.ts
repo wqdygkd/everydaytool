@@ -6,6 +6,7 @@ import {
   generateOutlookIdentity,
   generateOutlookPassword,
   generateOutlookProfile,
+  isAllowedOutlookNavigation,
   isOutlookEmail,
   normalizeOutlookPasswordOptions,
   OUTLOOK_REGISTER_PARTITION_PREFIX,
@@ -99,6 +100,13 @@ test('normalizes outlook email domains', () => {
   assert.equal(isOutlookEmail('name@example.com'), false)
   assert.deepEqual(splitOutlookEmail('Name@Hotmail.com'), { local: 'name', domain: '@hotmail.com' })
   assert.equal(withOutlookDomain('Name@outlook.com', '@hotmail.com'), 'name@hotmail.com')
+})
+
+test('mailbox navigation stays on outlook and microsoft login hosts', () => {
+  assert.equal(isAllowedOutlookNavigation('https://outlook.live.com/mail/0/'), true)
+  assert.equal(isAllowedOutlookNavigation('https://login.microsoftonline.com/common/oauth2'), true)
+  assert.equal(isAllowedOutlookNavigation('https://example.com/phish'), false)
+  assert.equal(isAllowedOutlookNavigation('file:///C:/Windows/win.ini'), false)
 })
 
 test('uses a dedicated persistent partition per account', () => {
